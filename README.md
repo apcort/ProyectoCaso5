@@ -1,11 +1,17 @@
 # ProyectoCaso5 - Gestor de respaldos con rotación
-Proyecto de gestor de respaldos para asignatura de Programación para Sistemas abiertos I, UTH.
+Proyecto de Gestor de respaldos con rotación para asignatura de Programación para Sistemas abiertos I, UTH.
 
     Grupo #5: Alessandra Cortes, Diego Carrasco y Jeancarlo Murillo.
 
 ## ¿Que problema resuelve?
-Resuelve el problema de los respaldos manuales: permite configurar trabajos, ejecutarlos, rotar copias antiguas, verificarlas y restaurarlas.
 
+Una agencia digital aloja los sitios web de sus clientes en servidores Linux y perdió una semana de trabajo porque sus respaldos se hacían a mano. Un respaldo manual depende de que alguien se acuerde de hacerlo, de copiar la carpeta correcta y de saber después cuál es la copia más reciente y si realmente sirve.
+
+Este programa resuelve el problema de los respaldos manuales: permite configurar trabajos, ejecutarlos, rotar copias antiguas, verificarlas y restaurarlas.
+
+Para lograrlo, cada trabajo preconfigurado genera archivos **.tar.gz** identificados con fecha y hora, mientras que la rotación automática elimina las versiones más antiguas según el límite establecido por el usuario. Asimismo, el sistema registra un historial detallado de cada ejecución, comprueba la integridad de los paquetes y exige confirmación antes de extraer archivos en una carpeta de destino.
+
+Por último, el programa tambien puede ejecutarse sin interfaz, programar con cron, comprobar el espacio libre en el destino antes de iniciar mediante shutil.disk_usage() y soportar respaldos incrementales.
 
 ## ¿Como instalar y arrancar?
 1. Descargar el archivo .zip del repositorio de Github.
@@ -29,7 +35,7 @@ Desde el menú principal se configuran los trabajos, se ejecutan respaldos, se a
 
 ![menu_principal](capturas_readme/Capture4.jpg)
 
-### > Configurar trabajos
+### > Configurar trabajos de respaldo
 Un trabajo define qué carpeta respaldar (origen), dónde guardar las copias (destino) y cuántas copias conservar. Al ingresar, podremos ver una lista con los trabajos existentes o la opción de agregar uno nuevo.
 
 ![configurar_trabajos_1](capturas_readme/Capture5.jpg)
@@ -48,15 +54,15 @@ Se nos mostrara una lista con los trabajos agregados, nos permite elegir cuál d
 
 ![ejecutar_respaldo_1](capturas_readme/Capture9.jpg)
 
-Al terminar el respaldo, podremos ver el resulatdo de este: informa si terminó bien, el nombre del `.tar.gz` con su fecha, el espacio libre del destino, la duración, el tamaño y el código de salida de `tar` (0 significa éxito). Al terminar se aplica la rotación y se eliminan las copias más antiguas si hay más de las indicadas.
+Al terminar el respaldo, podremos ver el resulatdo de este: nos informa si terminó bien, el nombre del `.tar.gz` con su fecha, el espacio libre del destino, la duración, el tamaño y el código de salida de `tar` (0 significa éxito). Al terminar se aplica la rotación y se eliminan las copias más antiguas si hay más de las indicadas.
 
 ![ejecutar_respaldo_2](capturas_readme/Capture10.jpg)
 
-Al volver a la terminal de ubuntu, podemos buscar el nombre del respaldo que acabamos de crear, con el comando `ls -lh` y la `ruta` podemos ver que este existe. Y con el comando `tar -txf` y la `ruta` podemos ver el contenido.
+Al volver a la terminal de ubuntu, podemos buscar el nombre del respaldo que acabamos de crear, con el comando `ls -lh` y la `ruta` podemos ver las propiedades. Y con el comando `tar -tzf` y la `ruta` podemos ver el contenido.
 
 ![ejecutar_respaldo_3](capturas_readme/Capture19.jpg)
 
-**DURANTE LA PRUEBA:** Volvimos a ejecutar el respaldo más veces (en este caso la prueba fue de 5 veces). Podemos observar que, como le indicamos que solo se conservaran 3 copias, los respaldos más antiguos se eliminaron y solo se conservaron estas tres:
+**DURANTE LA PRUEBA:** Volvimos a ejecutar el respaldo más veces (en este caso la prueba fue de 5 veces). Podemos observar que, como le indicamos que solo se conservaran 3 copias, los respaldos más antiguos se eliminaron y solo se conservaron estos tres:
 
 ![ejecutar_respaldo_4](capturas_readme/Capture20.jpg)
 
@@ -84,7 +90,7 @@ Si, por otro lado, se necesita restaurar en una carpeta, el sistema solicita una
 
 ### > Historial de ejecuciones
 
-Aqui se registra cada ejecución con fecha, trabajo, duración, tamaño, resultado y código de `tar`, y permite comprobar que los respaldos corrieron bien.
+Aqui se registra cada ejecución con fecha, trabajo, duración, tamaño, resultado y código de tar, nos permite comprobar que los respaldos corrieron bien.
 
 ![historial_ejecuciones](capturas_readme/Capture18.jpg)
 
@@ -109,6 +115,6 @@ python3 respaldos.py --ejecutar web --incremental       # solo archivos modifica
 
 ![ruff_check](capturas_readme/Capture21.jpg)
 
-    pytest (pytest-dev, s.f.) para la lógica del programa, no para la interfaz.
+    pytest para la lógica del programa, no para la interfaz.
 
 ![pytest](capturas_readme/Capture22.jpg)
