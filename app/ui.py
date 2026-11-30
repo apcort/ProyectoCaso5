@@ -9,8 +9,10 @@ MIN_ALTO, MIN_ANCHO = 12, 50
 C_TITULO, C_SELECCION, C_OK, C_ERROR, C_AVISO, C_AYUDA = 1, 2, 3, 4, 5, 6
 PIE_MENU = "Flechas: mover / Enter: elegir / Esc: volver / q: salir"
 
+
 class Salir(Exception):
     """Se lanza al presionar q; sube hasta ejecutar() y cierra el programa."""
+
 
 def recortar(texto, ancho):
     """Corta el texto para que quepa en `ancho` columnas (agrega ... si lo recorta)."""
@@ -22,12 +24,14 @@ def recortar(texto, ancho):
         return texto[:ancho]
     return texto[: ancho - 3] + "..."
 
+
 def ajustar(lineas, ancho):
     """Parte las líneas largas en varias para que quepan en `ancho` columnas."""
     salida = []
     for linea in lineas:
         salida.extend(textwrap.wrap(str(linea), max(ancho, 10), subsequent_indent="  ") or [""])
     return salida
+
 
 def iniciar_colores():
     """Oculta el cursor y define los pares de color de la aplicación."""
@@ -43,6 +47,7 @@ def iniciar_colores():
     curses.init_pair(C_AVISO, curses.COLOR_YELLOW, curses.COLOR_BLACK)
     curses.init_pair(C_AYUDA, curses.COLOR_GREEN, curses.COLOR_BLACK)
 
+
 def escribir(win, y, x, texto, atributo=0):
     """addstr seguro: recorta el texto y ignora los errores de borde de curses."""
     alto, ancho = win.getmaxyx()
@@ -51,6 +56,7 @@ def escribir(win, y, x, texto, atributo=0):
     with contextlib.suppress(curses.error):
         win.addstr(y, x, recortar(texto, ancho - x - 1), atributo)
 
+
 def leer_tecla(stdscr):
     """Lee una tecla (str para caracteres, int para teclas especiales)."""
     try:
@@ -58,8 +64,10 @@ def leer_tecla(stdscr):
     except curses.error:
         return None
 
+
 def es_enter(tecla):
     return tecla in ("\n", "\r", curses.KEY_ENTER)
+
 
 def crear_ventana(alto, ancho, y, x, titulo=""):
     """Crea una ventana con curses.newwin, sin borde.
@@ -75,11 +83,12 @@ def crear_ventana(alto, ancho, y, x, titulo=""):
         win.chgat(0, 0, ancho, curses.color_pair(C_TITULO) | curses.A_BOLD)
     return win
 
+
 def esperar_tecla(stdscr, dibujar, salir_con_q=True):
     """Dibuja con dibujar(stdscr, alto, ancho) y espera una tecla.
-    - Con KEY_RESIZE vuelve a dibujar con el nuevo tamaño.
-    - Si la terminal es muy pequeña muestra un aviso en lugar de romperse.
-    - La tecla q lanza Salir (salvo donde se escribe texto).
+- Con KEY_RESIZE vuelve a dibujar con el nuevo tamaño.
+- Si la terminal es muy pequeña muestra un aviso en lugar de romperse.
+- La tecla q lanza Salir (salvo donde se escribe texto).
     """
     while True:
         alto, ancho = stdscr.getmaxyx()
@@ -100,9 +109,11 @@ def esperar_tecla(stdscr, dibujar, salir_con_q=True):
             raise Salir
         return tecla
 
+
 def menu_lista(stdscr, titulo, opciones, seleccion=0, ayuda=""):
     """Menú navegable con flechas. Devuelve el índice elegido o None si presiona Esc."""
     estado = {"sel": min(seleccion, max(len(opciones) - 1, 0)), "ini": 0}
+
     def dibujar(scr, alto, ancho):
         win = crear_ventana(alto, ancho, 0, 0, titulo)
         primera = 2
@@ -124,6 +135,7 @@ def menu_lista(stdscr, titulo, opciones, seleccion=0, ayuda=""):
             escribir(win, primera, 2, "(sin elementos)")
         escribir(win, alto - 1, 1, PIE_MENU, curses.color_pair(C_AYUDA) | curses.A_BOLD)
         win.noutrefresh()
+
     while True:
         tecla = esperar_tecla(stdscr, dibujar)
         if tecla == curses.KEY_UP and estado["sel"] > 0:
@@ -135,18 +147,22 @@ def menu_lista(stdscr, titulo, opciones, seleccion=0, ayuda=""):
         elif tecla in ("\x1b", curses.KEY_LEFT, curses.KEY_BACKSPACE):
             return None
 
-    def mostrar_mensaje(stdscr, titulo, lineas, color=C_OK):
+
+def mostrar_mensaje(stdscr, titulo, lineas, color=C_OK):
     """Muestra un mensaje a pantalla completa. Se cierra con Enter, Esc o espacio."""
+
     def dibujar(scr, alto, ancho):
         win = crear_ventana(alto, ancho, 0, 0, titulo)
         for i, linea in enumerate(ajustar(lineas, ancho - 6)[: alto - 5]):
             escribir(win, 2 + i, 2, linea, curses.color_pair(color))
         escribir(win, alto - 1, 1, "Enter: continuar", curses.color_pair(C_AYUDA) | curses.A_BOLD)
         win.noutrefresh()
+
     while True:
         tecla = esperar_tecla(stdscr, dibujar)
         if es_enter(tecla) or tecla in ("\x1b", " "):
             return
+
 
 def aviso(stdscr, texto):
     """Muestra un mensaje de 'trabajando...' sin esperar ninguna tecla."""
@@ -158,6 +174,7 @@ def aviso(stdscr, texto):
     win.noutrefresh()
     curses.doupdate()
 
+
 def preguntar(stdscr, titulo, preguntas, intro=(), al_terminar=None):
     """Preguntas en formato terminal: cada pregunta aparece debajo de la anterior.
     preguntas: lista de (etiqueta, tipo); tipo "texto" (termina con Enter) o "sn" (tecla s/n).
@@ -166,6 +183,7 @@ def preguntar(stdscr, titulo, preguntas, intro=(), al_terminar=None):
     debajo de las respuestas y se espera Enter.
     """
     estado = {"respuestas": [], "texto": [], "resultado": None}
+
     def dibujar(scr, alto, ancho):
         win = crear_ventana(alto, ancho, 0, 0, titulo)
         fila = 2
@@ -177,8 +195,7 @@ def preguntar(stdscr, titulo, preguntas, intro=(), al_terminar=None):
         respuestas = estado["respuestas"]
         for i in range(min(len(respuestas) + 1, len(preguntas))):
             etiqueta = preguntas[i][0]
-            if i 
-< len(respuestas):
+            if i < len(respuestas):
                 escribir(win, fila, 2, f"{etiqueta} {respuestas[i]}")
             else:
                 libre = max(ancho - len(etiqueta) - 7, 5)
@@ -198,6 +215,7 @@ def preguntar(stdscr, titulo, preguntas, intro=(), al_terminar=None):
             pie = "Enter: aceptar / Esc: cancelar"
         escribir(win, alto - 1, 1, pie, curses.color_pair(C_AYUDA) | curses.A_BOLD)
         win.noutrefresh()
+
     while True:
         respuestas = estado["respuestas"]
         if len(respuestas) == len(preguntas):
@@ -225,6 +243,7 @@ def preguntar(stdscr, titulo, preguntas, intro=(), al_terminar=None):
         elif isinstance(tecla, str) and tecla.isprintable():
             estado["texto"].append(tecla)
 
+
 def formulario_trabajo(stdscr, trabajos):
     """Pide nombre, origen, destino y copias, una pregunta debajo de otra, y guarda."""
     preguntas = [
@@ -233,15 +252,19 @@ def formulario_trabajo(stdscr, trabajos):
         ("Carpeta de destino de los respaldos:", "texto"),
         ("Cuántas copias conservar:", "texto"),
     ]
+
     def terminar(respuestas):
         nuevo = dict(zip(("nombre", "origen", "destino", "copias"), respuestas))
         errores = config.agregar_trabajo(trabajos, nuevo)
         if errores:
             return ["No se guardó el trabajo:"] + [f"- {e}" for e in errores], C_ERROR
         return ["El trabajo se guardó correctamente."], C_OK
+
     preguntar(stdscr, "Nuevo trabajo de respaldo", preguntas, al_terminar=terminar)
+
+
 def pantalla_trabajos(stdscr):
-  """Muestra los trabajos configurados y permite agregar uno nuevo."""
+    """Muestra los trabajos configurados y permite agregar uno nuevo."""
     pos = 0
     while True:
         trabajos = config.cargar_trabajos()
@@ -266,6 +289,7 @@ def pantalla_trabajos(stdscr):
             ]
             mostrar_mensaje(stdscr, f"Trabajo {t['nombre']}", datos, 0)
 
+
 def pantalla_ejecutar(stdscr):
     """Ejecuta el respaldo del trabajo elegido y muestra si terminó bien."""
     trabajos = config.cargar_trabajos()
@@ -286,12 +310,14 @@ def pantalla_ejecutar(stdscr):
     ]
     mostrar_mensaje(stdscr, "Resultado del respaldo", lineas, C_OK if r["ok"] else C_ERROR)
 
+
 def restaurar_respaldo(stdscr, item):
     """Pregunta la carpeta y la confirmación (una debajo de otra) y restaura."""
     preguntas = [
         ("Carpeta donde restaurar (de prueba):", "texto"),
         ("¿Confirmas la restauración? (s/n):", "sn"),
     ]
+
     def terminar(respuestas):
         carpeta, confirma = respuestas
         if not carpeta:
@@ -300,8 +326,11 @@ def restaurar_respaldo(stdscr, item):
             return ["Restauración cancelada."], C_AVISO
         ok, mensaje = almacenamiento.restaurar(item["ruta"], carpeta)
         return [mensaje], C_OK if ok else C_ERROR
+
     intro = [f"Respaldo: {item['nombre']}"]
     preguntar(stdscr, "Restaurar respaldo", preguntas, intro, terminar)
+
+
 def accion_respaldo(stdscr, item):
     """Verifica o restaura un respaldo concreto."""
     opciones = ["Verificar integridad (tar -tzf)", "Restaurar en una carpeta", "Volver"]
@@ -312,6 +341,8 @@ def accion_respaldo(stdscr, item):
         mostrar_mensaje(stdscr, "Verificación", [mensaje], C_OK if ok else C_ERROR)
     elif accion == 1:
         restaurar_respaldo(stdscr, item)
+
+
 def pantalla_respaldos(stdscr):
     """Lista los respaldos de un trabajo (tamaño y fecha) y abre sus acciones."""
     trabajos = config.cargar_trabajos()
@@ -339,6 +370,8 @@ def pantalla_respaldos(stdscr):
             return
         pos = elegido
         accion_respaldo(stdscr, lista[pos])
+
+
 def pantalla_historial(stdscr):
     """Muestra el historial de ejecuciones (la más reciente primero)."""
     filas = list(reversed(historial.cargar_historial()))
@@ -359,6 +392,7 @@ def pantalla_historial(stdscr):
     )
     menu_lista(stdscr, "Historial de ejecuciones", opciones, ayuda=cabecera)
 
+
 def menu_principal(stdscr):
     """Menú principal: reparte hacia cada pantalla."""
     acciones = [
@@ -375,6 +409,8 @@ def menu_principal(stdscr):
             return
         pos = eleccion
         acciones[eleccion][1](stdscr)
+
+
 def ejecutar(stdscr):
     """Función que recibe curses.wrapper(): prepara colores y lanza el menú."""
     iniciar_colores()
