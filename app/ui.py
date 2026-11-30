@@ -14,6 +14,14 @@ class Salir(Exception):
     """Se lanza al presionar q; sube hasta ejecutar() y cierra el programa."""
 
 
+def texto_espacio_libre(ruta):
+    """Devuelve el espacio libre formateado de `ruta` o un mensaje de error."""
+    try:
+        return almacenamiento.formatear_tamano(almacenamiento.espacio_libre(ruta))
+    except OSError as exc:
+        return f"no disponible ({exc})"
+
+
 def recortar(texto, ancho):
     """Corta el texto para que quepa en `ancho` columnas (agrega ... si lo recorta)."""
     texto = str(texto)
@@ -285,6 +293,7 @@ def pantalla_trabajos(stdscr):
             datos = [
                 f"Origen: {t['origen']}",
                 f"Destino: {t['destino']}",
+                f"Espacio libre en destino: {texto_espacio_libre(t['destino'])}",
                 f"Copias a conservar: {t['copias']}",
             ]
             mostrar_mensaje(stdscr, f"Trabajo {t['nombre']}", datos, 0)
@@ -300,12 +309,14 @@ def pantalla_ejecutar(stdscr):
     if eleccion is None:
         return
     trabajo = trabajos[eleccion]
-    aviso(stdscr, f"Respaldando {trabajo['nombre']}...")
+    libre_antes = texto_espacio_libre(trabajo["destino"])
+    aviso(stdscr, f"Respaldando {trabajo['nombre']}... (Libre en destino: {libre_antes})")
     r = respaldo.ejecutar_y_registrar(trabajo)
     tamano = almacenamiento.formatear_tamano(r["tamano"])
     lineas = [
         "Estado: terminó bien" if r["ok"] else "Estado: FALLÓ",
         r["mensaje"],
+        f"Espacio libre en destino: {libre_antes}",
         f"Duración: {r['duracion']} s / Tamaño: {tamano} / Código de tar: {r['codigo']}",
     ]
     mostrar_mensaje(stdscr, "Resultado del respaldo", lineas, C_OK if r["ok"] else C_ERROR)
