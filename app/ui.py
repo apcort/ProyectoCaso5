@@ -358,3 +358,28 @@ def pantalla_historial(stdscr):
         f"{'Resultado':<9}  Código de tar"
     )
     menu_lista(stdscr, "Historial de ejecuciones", opciones, ayuda=cabecera)
+
+def menu_principal(stdscr):
+    """Menú principal: reparte hacia cada pantalla."""
+    acciones = [
+        ("Configurar trabajos de respaldo", pantalla_trabajos),
+        ("Ejecutar respaldo", pantalla_ejecutar),
+        ("Listar, verificar y restaurar respaldos", pantalla_respaldos),
+        ("Historial de ejecuciones", pantalla_historial),
+    ]
+    nombres = [nombre for nombre, _ in acciones] + ["Salir"]
+    pos = 0
+    while True:
+        eleccion = menu_lista(stdscr, "Gestor de respaldos con rotación", nombres, pos)
+        if eleccion is None or eleccion == len(acciones):
+            return
+        pos = eleccion
+        acciones[eleccion][1](stdscr)
+def ejecutar(stdscr):
+    """Función que recibe curses.wrapper(): prepara colores y lanza el menú."""
+    iniciar_colores()
+    stdscr.keypad(True)
+    try:
+        menu_principal(stdscr)
+    except Salir:
+        pass
