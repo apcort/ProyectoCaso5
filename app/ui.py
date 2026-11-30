@@ -84,7 +84,7 @@ def esperar_tecla(stdscr, dibujar, salir_con_q=True):
     while True:
         alto, ancho = stdscr.getmaxyx()
         stdscr.erase()
-         if alto < MIN_ALTO or ancho < MIN_ANCHO:
+        if alto < MIN_ALTO or ancho < MIN_ANCHO:
             escribir(stdscr, 0, 0, f"Agranda la terminal (minimo {MIN_ANCHO}x{MIN_ALTO})")
             stdscr.noutrefresh()
         else:
