@@ -285,3 +285,101 @@ def pantalla_ejecutar(stdscr):
         f"Duración: {r['duracion']} s / Tamaño: {tamano} / Código de tar: {r['codigo']}",
     ]
     mostrar_mensaje(stdscr, "Resultado del respaldo", lineas, C_OK if r["ok"] else C_ERROR)
+
+def restaurar_respaldo(stdscr, item):
+    """Pregunta la carpeta y la confirmación (una debajo de otra) y restaura."""
+    preguntas = [
+        ("Carpeta donde restaurar (de prueba):", "texto"),
+        ("¿Confirmas la restauración? (s/n):", "sn"),
+    ]
+    def terminar(respuestas):
+        carpeta, confirma = respuestas
+        if not carpeta:
+            return ["No indicaste ninguna carpeta."], C_AVISO
+        if confirma != "s":
+            return ["Restauración cancelada."], C_AVISO
+        ok, mensaje = almacenamiento.restaurar(item["ruta"], carpeta)
+        return [mensaje], C_OK if ok else C_ERROR
+    intro = [f"Respaldo: {item['nombre']}"]
+    preguntar(stdscr, "Restaurar respaldo", preguntas, intro, terminar)
+def accion_respaldo(stdscr, item):
+    """Verifica o restaura un respaldo concreto."""
+    opciones = ["Verificar integridad (tar -tzf)", "Restaurar en una carpeta", "Volver"]
+    accion = menu_lista(stdscr, item["nombre"], opciones)
+    if accion == 0:
+        aviso(stdscr, "Verificando...")
+        ok, mensaje = almacenamiento.verificar(item["ruta"])
+        mostrar_mensaje(stdscr, "Verificación", [mensaje], C_OK if ok else C_ERROR)
+    elif accion == 1:
+        restaurar_respaldo(stdscr, item)
+def pantalla_respaldos(stdscr):
+    """Lista los respaldos de un trabajo (tamaño y fecha) y abre sus acciones."""
+    trabajos = config.cargar_trabajos()
+    if not trabajos:
+        mostrar_mensaje(stdscr, "Sin trabajos", ["Primero configura un trabajo."], C_AVISO)
+        return
+    eleccion = menu_lista(stdscr, "Respaldos: elige un trabajo", [t["nombre"] for t in trabajos])
+    if eleccion is None:
+        return
+    trabajo = trabajos[eleccion]
+    pos = 0
+    while True:
+        lista = almacenamiento.listar_respaldos(trabajo)
+        if not lista:
+            vacio = ["Este trabajo aún no tiene respaldos."]
+            mostrar_mensaje(stdscr, "Sin respaldos", vacio, C_AVISO)
+            return
+        opciones = [
+            f"{r['fecha']}  {almacenamiento.formatear_tamano(r['tamano']):>9}  {r['nombre']}"
+            for r in lista
+        ]
+        ayuda = "Fecha, tamaño y archivo. Enter: verificar o restaurar."
+        elegido = menu_lista(stdscr, f"Respaldos de {trabajo['nombre']}", opciones, pos, ayuda)
+        if elegido is None:
+            return
+        pos = elegido
+        accion_respaldo(stdscr, lista[pos])
+def pantalla_historial(stdscr):
+    """Muestra el historial de ejecuciones (la más reciente primero)."""
+    filas = list(reversed(historial.cargar_historial()))
+    if not filas:
+        mostrar_mensaje(stdscr, "Historial", ["Todavía no hay ejecuciones."], C_AVISO)
+        return
+    opciones = []
+    for f in filas:
+        tamano = almacenamiento.formatear_tamano(int(f["tamano"] or 0))
+        duracion = f"{f['duracion']} s"
+        opciones.append(
+            f"{f['fecha']:<19}  {f['trabajo']:<10}  {duracion:>8}  {tamano:>9}  "
+            f"{f['resultado']:<9}  {f['codigo']}"
+        )
+    cabecera = (
+        f"{'Fecha':<19}  {'Trabajo':<10}  {'Duración':>8}  {'Tamaño':>9}  "
+        f"{'Resultado':<9}  Código de tar"
+    )
+    menu_lista(stdscr, "Historial de ejecuciones", opciones, ayuda=cabecera)
+
+def menu_principal(stdscr):
+    """Menú principal: reparte hacia cada pantalla."""
+    acciones = [
+        ("Configurar trabajos de respaldo", pantalla_trabajos),
+        ("Ejecutar respaldo", pantalla_ejecutar),
+        ("Listar, verificar y restaurar respaldos", pantalla_respaldos),
+        ("Historial de ejecuciones", pantalla_historial),
+    ]
+    nombres = [nombre for nombre, _ in acciones] + ["Salir"]
+    pos = 0
+    while True:
+        eleccion = menu_lista(stdscr, "Gestor de respaldos con rotación", nombres, pos)
+        if eleccion is None or eleccion == len(acciones):
+            return
+        pos = eleccion
+        acciones[eleccion][1](stdscr)
+def ejecutar(stdscr):
+    """Función que recibe curses.wrapper(): prepara colores y lanza el menú."""
+    iniciar_colores()
+    stdscr.keypad(True)
+    try:
+        menu_principal(stdscr)
+    except Salir:
+        pass
